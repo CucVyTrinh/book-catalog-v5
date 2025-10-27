@@ -1,50 +1,19 @@
+// src/components/Book.jsx
 import React from "react";
 
 export default function Book({ book, onSelect }) {
   return (
     <div
+      className={`book-card ${book.selected ? "selected" : ""}`}
       onClick={() => onSelect(book)}
-      style={{
-        width: "220px",
-        height: "360px",
-        borderRadius: "16px",
-        padding: "16px",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        alignItems: "center",
-        background: book.selected ? "#ffe0b3" : "#fdf6f0",
-        boxShadow: book.selected
-          ? "0 0 0 3px #b08968"
-          : "0 4px 8px rgba(0,0,0,0.08)",
-        cursor: "pointer",
-        position: "relative",
-      }}
     >
-      <img
-        src={book.image}
-        alt={book.title}
-        style={{ maxWidth: "100%", maxHeight: "200px", objectFit: "contain" }}
-      />
-      <h3 style={{ fontSize: "15px", fontWeight: "bold", textAlign: "center" }}>
-        {book.title}
-      </h3>
-      <p style={{ fontSize: "13px", color: "#8b6f47" }}>{book.price}</p>
-      <a
-        href={book.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          fontSize: "13px",
-          background: "#b08968",
-          color: "white",
-          padding: "6px 10px",
-          borderRadius: "8px",
-          textDecoration: "none",
-        }}
-      >
-        Learn more
-      </a>
+      <img src={book.coverUrl} alt={book.title} />
+      <h3>{book.title}</h3>
+      <p><strong>Author:</strong> {book.author}</p>
+      {book.publisher && <p><strong>Publisher:</strong> {book.publisher}</p>}
+      {book.year && <p><strong>Year:</strong> {book.year}</p>}
+      {book.language && <p><strong>Language:</strong> {book.language}</p>}
+      {book.pages && <p><strong>Pages:</strong> {book.pages}</p>}
     </div>
   );
 }

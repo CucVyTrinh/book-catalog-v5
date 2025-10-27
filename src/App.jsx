@@ -1,25 +1,49 @@
-import React, { useState } from "react";
-import Book from "./components/Book";
-import dataJSON from "./data/books.json";
+import React, { useState, useEffect } from "react";
 import "./App.css";
 
+import Header from "./components/Header";
+import Footer from "./components/Footer";
+import LeftColumn from "./components/LeftColumn";
+import BooksGrid from "./components/BooksGrid";
+import AddBookModal from "./components/AddBookModal";
+import EditBookModal from "./components/EditBookModal";
+import FilterSection from "./components/FilterSection";
+
 export default function App() {
-  const [books, setBooks] = useState(
-    dataJSON.map((b) => ({ ...b, selected: false }))
-  );
+  // Start empty to meet requirement: "The app should be empty of books initially."
+  const [books, setBooks] = useState([]);
+
   const [showModal, setShowModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedAuthor, setSelectedAuthor] = useState("");
+
+  // Form matches the required fields in your screenshot
   const [form, setForm] = useState({
     title: "",
     author: "",
-    image: "https://via.placeholder.com/150",
-    url: "#",
-    price: "$0.00",
+    publisher: "",
+    year: "",
+    language: "",
+    pages: "",
+    coverUrl: "",
   });
 
-  // Select a book (only one selected at a time)
+  // Load books from localStorage on component mount
+  useEffect(() => {
+    const savedBooks = localStorage.getItem('books');
+    if (savedBooks) {
+      setBooks(JSON.parse(savedBooks));
+    }
+  }, []);
+
+  // Save books to localStorage whenever books change
+  useEffect(() => {
+    localStorage.setItem('books', JSON.stringify(books));
+  }, [books]);
+
   const handleSelect = (clickedBook) => {
-    setBooks(
-      books.map((b) =>
+    setBooks((prev) =>
+      prev.map((b) =>
         b.title === clickedBook.title
           ? { ...b, selected: !b.selected }
           : { ...b, selected: false }
@@ -27,69 +51,145 @@ export default function App() {
     );
   };
 
-  // Delete selected book
   const handleDelete = () => {
-    setBooks(books.filter((b) => !b.selected));
+    setBooks((prev) => prev.filter((b) => !b.selected));
   };
 
-  // Add book from modal form
   const handleAddBook = (e) => {
     e.preventDefault();
-    setBooks([...books, { ...form, selected: false }]);
-    setForm({ title: "", author: "", image: "https://via.placeholder.com/150", url: "#", price: "$0.00" });
+
+    const yearNum =
+      String(form.year).trim() === "" ? null : Number(String(form.year).trim());
+    const pagesNum =
+      String(form.pages).trim() === "" ? null : Number(String(form.pages).trim());
+
+    const newBook = {
+      title: form.title.trim(),
+      author: form.author.trim(),
+      publisher: form.publisher.trim(),
+      year: yearNum,
+      language: form.language.trim(),
+      pages: pagesNum,
+      coverUrl:
+        form.coverUrl?.trim() || "https://via.placeholder.com/150?text=Book+Cover",
+      selected: false,
+    };
+
+    setBooks((prev) => [...prev, newBook]);
+
+    setForm({
+      title: "",
+      author: "",
+      publisher: "",
+      year: "",
+      language: "",
+      pages: "",
+      coverUrl: "",
+    });
     setShowModal(false);
   };
 
-  // Update button no-op
   const handleUpdate = () => {
-    alert("Update button clicked (no-op)");
+    const selectedBook = books.find(book => book.selected);
+    if (selectedBook) {
+      setForm({
+        title: selectedBook.title,
+        author: selectedBook.author,
+        publisher: selectedBook.publisher || "",
+        year: selectedBook.year || "",
+        language: selectedBook.language || "",
+        pages: selectedBook.pages || "",
+        coverUrl: selectedBook.coverUrl || "",
+      });
+      setShowEditModal(true);
+    } else {
+      alert("Please select a book to edit");
+    }
   };
+
+  const handleEditBook = (e) => {
+    e.preventDefault();
+
+    const yearNum =
+      String(form.year).trim() === "" ? null : Number(String(form.year).trim());
+    const pagesNum =
+      String(form.pages).trim() === "" ? null : Number(String(form.pages).trim());
+
+    const updatedBook = {
+      title: form.title.trim(),
+      author: form.author.trim(),
+      publisher: form.publisher.trim(),
+      year: yearNum,
+      language: form.language.trim(),
+      pages: pagesNum,
+      coverUrl:
+        form.coverUrl?.trim() || "https://via.placeholder.com/150?text=Book+Cover",
+      selected: false,
+    };
+
+    setBooks((prev) =>
+      prev.map((book) => (book.selected ? updatedBook : book))
+    );
+
+    setForm({
+      title: "",
+      author: "",
+      publisher: "",
+      year: "",
+      language: "",
+      pages: "",
+      coverUrl: "",
+    });
+    setShowEditModal(false);
+  };
+
+  const handleAuthorFilterChange = (author) => {
+    setSelectedAuthor(author);
+  };
+
+  // Get unique authors for filter dropdown
+  const authors = [...new Set(books.map(book => book.author))].sort();
+
+  // Filter books based on selected author
+  const filteredBooks = selectedAuthor 
+    ? books.filter(book => book.author === selectedAuthor)
+    : books;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      {/* Header */}
-      <header style={{ padding: "50px", background: "#a97155", color: "white", textAlign: "center", borderBottomLeftRadius: "20px", borderBottomRightRadius: "20px", boxShadow: "0 4px 6px rgba(0,0,0,0.1)" }}>
-        <h1 style={{ margin: 0, fontSize: "30px" }}>Vy’s Book Catalog 🫶🐹</h1>
-      </header>
-
-      {/* Main Content */}
+      <Header title="Vy’s Book Catalog 🫶🐹" />
       <main style={{ flex: 1, padding: "30px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "250px 1fr", gap: "12px" }}>
-         <div className="left-column" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-  <div className="add-button" onClick={() => setShowModal(true)}>+ Add</div>
-  <button onClick={handleUpdate}>Update</button>
-  <button onClick={handleDelete}>Delete</button>
-</div>
-
-          {/* Right column: Book cards */}
-          <div className="books-grid" style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-            {books.map((book) => (
-              <Book key={book.title} book={book} onSelect={handleSelect} />
-            ))}
-          </div>
+        <FilterSection
+          authors={authors}
+          selectedAuthor={selectedAuthor}
+          onAuthorFilterChange={handleAuthorFilterChange}
+        />
+        <div className="main-layout">
+          <LeftColumn
+            onOpenAdd={() => setShowModal(true)}
+            onUpdate={handleUpdate}
+            onDelete={handleDelete}
+          />
+          <BooksGrid books={filteredBooks} onSelect={handleSelect} />
         </div>
       </main>
+      <Footer />
 
-      {/* Footer */}
-      <footer style={{ textAlign: "center", padding: "50px", fontSize: "20px", background: "#d4a373", color: "#fff", borderTopLeftRadius: "20px", borderTopRightRadius: "20px", marginTop: "auto" }}>
-        © {new Date().getFullYear()} Vy’s Book Catalog 🫶🐹
-      </footer>
+      <AddBookModal
+        open={showModal}
+        form={form}
+        setForm={setForm}
+        onClose={() => setShowModal(false)}
+        onSubmit={handleAddBook}
+      />
 
-      {/* Add Book Modal */}
-{showModal && (
-  <div className="modal-overlay" onClick={() => setShowModal(false)}>
-    <form className="modal-form" onClick={(e) => e.stopPropagation()} onSubmit={handleAddBook}>
-      <h2>Add New Book</h2>
-      <input placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-      <input placeholder="Author" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} required />
-      <input placeholder="Image URL" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
-      <input placeholder="Book URL" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
-      <input placeholder="Price" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
-      <button type="submit">Add Book</button>
-    </form>
-  </div>
-)}
-
+      <EditBookModal
+        open={showEditModal}
+        form={form}
+        setForm={setForm}
+        onClose={() => setShowEditModal(false)}
+        onSubmit={handleEditBook}
+      />
     </div>
   );
 }
